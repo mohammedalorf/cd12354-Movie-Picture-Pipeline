@@ -16,6 +16,8 @@ defaults:
 
 env:
   PIPENV_VENV_IN_PROJECT: 'true'
+  # uWSGI 2.0.21 requires pre-C23 function semantics with current GCC runners.
+  CFLAGS: -std=gnu17
 
 jobs:
   lint:
