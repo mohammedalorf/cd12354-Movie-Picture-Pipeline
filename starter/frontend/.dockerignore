@@ -1,0 +1,8 @@
+# Keep host dependencies from overwriting the image's npm ci installation.
+node_modules/
+build/
+.git/
+.env
+.env.*
+.DS_Store
+npm-debug.log*
