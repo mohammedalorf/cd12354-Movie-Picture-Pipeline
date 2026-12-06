@@ -1,0 +1,187 @@
+name: Backend Continuous Deployment
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'starter/backend/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: starter/backend
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  PIPENV_VENV_IN_PROJECT: 'true'
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.10'
+      # Use the same Python 3.10-compatible Pipenv release as backend CI.
+      - name: Install Pipenv
+        run: python -m pip install pipenv==2026.10.4
+      - name: Install locked dependencies including Flake8
+        run: pipenv install --dev --deploy
+      - name: Run Flake8
+        run: pipenv run lint
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.10'
+      - name: Install Pipenv
+        run: python -m pip install pipenv==2026.10.4
+      - name: Install locked dependencies
+        run: pipenv install --dev --deploy
+      - name: Run tests
+        run: pipenv run test
+
+  build:
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    env:
+      BACKEND_ECR_REPOSITORY: ${{ vars.BACKEND_ECR_REPOSITORY }}
+    outputs:
+      image_uri: ${{ steps.build-image.outputs.image_uri }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate build configuration
+        run: |
+          : "${AWS_REGION:?Set the AWS_REGION repository variable}"
+          : "${BACKEND_ECR_REPOSITORY:?Set the BACKEND_ECR_REPOSITORY repository variable}"
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Log in to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push SHA-tagged image
+        id: build-image
+        run: |
+          IMAGE_URI="${BACKEND_ECR_REPOSITORY}:${GITHUB_SHA}"
+          # Match the existing x86_64 EKS worker, including on ARM build hosts.
+          docker build --platform linux/amd64 --tag "$IMAGE_URI" .
+          docker push "$IMAGE_URI"
+          printf 'image_uri=%s\n' "$IMAGE_URI" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: [build]
+    runs-on: ubuntu-latest
+    env:
+      EKS_CLUSTER_NAME: ${{ vars.EKS_CLUSTER_NAME }}
+      IMAGE_URI: ${{ needs.build.outputs.image_uri }}
+    outputs:
+      backend_url: ${{ steps.verify-backend.outputs.backend_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.10'
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Install kubectl for EKS 1.35
+        uses: azure/setup-kubectl@v5
+        with:
+          version: v1.35.11
+      - name: Install Kustomize
+        env:
+          KUSTOMIZE_VERSION: 5.8.3
+        run: |
+          mkdir -p "$RUNNER_TEMP/kustomize"
+          curl --fail --silent --show-error --location \
+            "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" \
+            --output "$RUNNER_TEMP/kustomize.tar.gz"
+          tar -xzf "$RUNNER_TEMP/kustomize.tar.gz" -C "$RUNNER_TEMP/kustomize"
+          echo "$RUNNER_TEMP/kustomize" >> "$GITHUB_PATH"
+      - name: Configure kubeconfig
+        run: |
+          : "${EKS_CLUSTER_NAME:?Set the EKS_CLUSTER_NAME repository variable}"
+          aws eks update-kubeconfig --name "$EKS_CLUSTER_NAME" --region "$AWS_REGION"
+      - name: Deploy the exact image produced by the build job
+        working-directory: starter/backend/k8s
+        run: |
+          : "${IMAGE_URI:?The build job did not provide an image URI}"
+          # This edit stays in the runner checkout; it is never committed.
+          kustomize edit set image "backend=$IMAGE_URI"
+          kustomize build | kubectl apply -f -
+          kubectl rollout status deployment/backend --namespace default --timeout=180s
+          DEPLOYED_IMAGE=$(kubectl get deployment backend --namespace default --output=jsonpath='{.spec.template.spec.containers[0].image}')
+          test "$DEPLOYED_IMAGE" = "$IMAGE_URI"
+          kubectl get service backend --namespace default --output=wide
+      - name: Wait for load balancer and verify movie catalog
+        id: verify-backend
+        timeout-minutes: 6
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          import time
+          import urllib.error
+          import urllib.request
+
+          expected = {"movies": [
+              {"id": "123", "title": "Top Gun: Maverick"},
+              {"id": "456", "title": "Sonic the Hedgehog"},
+              {"id": "789", "title": "A Quiet Place"},
+          ]}
+          # Address allocation, DNS propagation, and target health can lag rollout.
+          deadline = time.monotonic() + 300
+          last_error = "Load balancer address is not available"
+          verified = False
+          while time.monotonic() < deadline:
+              remaining = deadline - time.monotonic()
+              try:
+                  result = subprocess.run(
+                      ["kubectl", "get", "service", "backend", "--namespace", "default", "--output=json"],
+                      capture_output=True, text=True, check=True, timeout=min(10, remaining),
+                  )
+                  service = json.loads(result.stdout)
+                  ingress = service.get("status", {}).get("loadBalancer", {}).get("ingress", [])
+                  address = next((item.get("hostname") or item.get("ip") for item in ingress
+                                  if item.get("hostname") or item.get("ip")), None)
+                  if address:
+                      backend_url = "http://" + address
+                      remaining = deadline - time.monotonic()
+                      if remaining <= 0:
+                          break
+                      with urllib.request.urlopen(backend_url + "/movies", timeout=min(10, remaining)) as response:
+                          actual = json.load(response)
+                      if actual != expected:
+                          raise ValueError("/movies did not return the expected three movies")
+                      with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+                          output.write(f"backend_url={backend_url}\n")
+                      with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+                          summary.write(f"## Backend deployment\n\nBase URL: {backend_url}\n\n")
+                          summary.write("Verified /movies returns all three expected movies.\n\n")
+                          summary.write("Set repository variable `REACT_APP_MOVIE_API_URL` to this base URL.\n")
+                      print(f"Backend base URL: {backend_url}")
+                      print(json.dumps(actual))
+                      verified = True
+                      break
+              except (subprocess.TimeoutExpired, urllib.error.URLError, TimeoutError,
+                      OSError, ValueError) as error:
+                  last_error = str(error)
+              time.sleep(min(10, max(0, deadline - time.monotonic())))
+          if not verified:
+              raise SystemExit(f"Backend was not ready within 300 seconds: {last_error}")
+          PY

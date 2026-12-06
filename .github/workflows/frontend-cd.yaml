@@ -1,0 +1,128 @@
+name: Frontend Continuous Deployment
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'starter/frontend/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: starter/frontend
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: starter/frontend/.nvmrc
+      - name: Install dependencies
+        run: npm ci
+      - name: Run ESLint
+        run: npm run lint
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: starter/frontend/.nvmrc
+      - name: Install dependencies
+        run: npm ci
+      - name: Run tests
+        run: npm test
+        env:
+          CI: 'true'
+
+  build:
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    env:
+      FRONTEND_ECR_REPOSITORY: ${{ vars.FRONTEND_ECR_REPOSITORY }}
+      REACT_APP_MOVIE_API_URL: ${{ vars.REACT_APP_MOVIE_API_URL }}
+    outputs:
+      image_uri: ${{ steps.build-image.outputs.image_uri }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate build configuration
+        run: |
+          : "${AWS_REGION:?Set the AWS_REGION repository variable}"
+          : "${FRONTEND_ECR_REPOSITORY:?Set the FRONTEND_ECR_REPOSITORY repository variable}"
+          : "${REACT_APP_MOVIE_API_URL:?Set REACT_APP_MOVIE_API_URL after deploying the backend}"
+          if [[ ! "$REACT_APP_MOVIE_API_URL" =~ ^https?://[^[:space:]]+$ ]]; then
+            echo 'REACT_APP_MOVIE_API_URL must be an HTTP or HTTPS URL.' >&2
+            exit 1
+          fi
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Log in to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push SHA-tagged image
+        id: build-image
+        run: |
+          IMAGE_URI="${FRONTEND_ECR_REPOSITORY}:${GITHUB_SHA}"
+          # The EKS worker is x86_64, including when building from an ARM host.
+          docker build --platform linux/amd64 \
+            --build-arg REACT_APP_MOVIE_API_URL="$REACT_APP_MOVIE_API_URL" \
+            --tag "$IMAGE_URI" .
+          docker push "$IMAGE_URI"
+          printf 'image_uri=%s\n' "$IMAGE_URI" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: [build]
+    runs-on: ubuntu-latest
+    env:
+      EKS_CLUSTER_NAME: ${{ vars.EKS_CLUSTER_NAME }}
+      IMAGE_URI: ${{ needs.build.outputs.image_uri }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Install kubectl for EKS 1.35
+        uses: azure/setup-kubectl@v5
+        with:
+          version: v1.35.11
+      - name: Install Kustomize
+        env:
+          KUSTOMIZE_VERSION: 5.8.3
+        run: |
+          mkdir -p "$RUNNER_TEMP/kustomize"
+          curl --fail --silent --show-error --location \
+            "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz" \
+            --output "$RUNNER_TEMP/kustomize.tar.gz"
+          tar -xzf "$RUNNER_TEMP/kustomize.tar.gz" -C "$RUNNER_TEMP/kustomize"
+          echo "$RUNNER_TEMP/kustomize" >> "$GITHUB_PATH"
+      - name: Configure kubeconfig
+        run: |
+          : "${EKS_CLUSTER_NAME:?Set the EKS_CLUSTER_NAME repository variable}"
+          aws eks update-kubeconfig --name "$EKS_CLUSTER_NAME" --region "$AWS_REGION"
+      - name: Deploy the exact image produced by the build job
+        working-directory: starter/frontend/k8s
+        run: |
+          : "${IMAGE_URI:?The build job did not provide an image URI}"
+          # This edit exists only in the runner checkout and is never committed.
+          kustomize edit set image "frontend=$IMAGE_URI"
+          kustomize build | kubectl apply -f -
+          kubectl rollout status deployment/frontend --namespace default --timeout=180s
+          DEPLOYED_IMAGE=$(kubectl get deployment frontend --namespace default --output=jsonpath='{.spec.template.spec.containers[0].image}')
+          test "$DEPLOYED_IMAGE" = "$IMAGE_URI"
+          kubectl get service frontend --namespace default --output=wide
