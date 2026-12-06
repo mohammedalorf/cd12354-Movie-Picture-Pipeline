@@ -1,0 +1,11 @@
+# Keep local environments and generated files out of the runtime image.
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+.env
+.env.*
+.git/
+.DS_Store
