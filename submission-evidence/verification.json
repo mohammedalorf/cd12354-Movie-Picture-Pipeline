@@ -1,0 +1,320 @@
+{
+  "verified_at": "2026-12-06T22:52:03.159128+03:00",
+  "repository_url": "https://github.com/mohammedalorf/cd12354-Movie-Picture-Pipeline",
+  "repository_visibility": "public",
+  "frontend_url": "http://a79e9cc59ba6d4fdcbdd97da987e6caa-814775628.us-east-1.elb.amazonaws.com",
+  "backend_api_url": "http://a8408005b574c470d9f88709d063f674-1861518337.us-east-1.elb.amazonaws.com/movies",
+  "backend_base_url": "http://a8408005b574c470d9f88709d063f674-1861518337.us-east-1.elb.amazonaws.com",
+  "workflow_runs": [
+    {
+      "name": "Frontend Continuous Integration",
+      "id": 47693343336,
+      "url": "https://github.com/mohammedalorf/cd12354-Movie-Picture-Pipeline/actions/runs/47693343336",
+      "event": "workflow_dispatch",
+      "branch": "main",
+      "commit": "da517d76d80fa3523942bce974372d6d2ea8b6fb",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "test",
+          "conclusion": "success",
+          "started_at": "2026-12-06T19:45:08Z",
+          "completed_at": "2026-12-06T19:46:04Z"
+        },
+        {
+          "name": "lint",
+          "conclusion": "success",
+          "started_at": "2026-12-06T19:45:08Z",
+          "completed_at": "2026-12-06T19:46:06Z"
+        },
+        {
+          "name": "build",
+          "conclusion": "success",
+          "started_at": "2026-12-06T19:46:08Z",
+          "completed_at": "2026-12-06T19:48:01Z"
+        }
+      ]
+    },
+    {
+      "name": "Backend Continuous Integration",
+      "id": 47693347697,
+      "url": "https://github.com/mohammedalorf/cd12354-Movie-Picture-Pipeline/actions/runs/47693347697",
+      "event": "workflow_dispatch",
+      "branch": "main",
+      "commit": "da517d76d80fa3523942bce974372d6d2ea8b6fb",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "lint",
+          "conclusion": "success",
+          "started_at": "2026-12-06T19:45:10Z",
+          "completed_at": "2026-12-06T19:45:49Z"
+        },
+        {
+          "name": "test",
+          "conclusion": "success",
+          "started_at": "2026-12-06T19:45:10Z",
+          "completed_at": "2026-12-06T19:45:48Z"
+        },
+        {
+          "name": "build",
+          "conclusion": "success",
+          "started_at": "2026-12-06T19:45:51Z",
+          "completed_at": "2026-12-06T19:46:30Z"
+        }
+      ]
+    },
+    {
+      "name": "Frontend Continuous Deployment",
+      "id": 47693315716,
+      "url": "https://github.com/mohammedalorf/cd12354-Movie-Picture-Pipeline/actions/runs/47693315716",
+      "event": "push",
+      "branch": "main",
+      "commit": "da517d76d80fa3523942bce974372d6d2ea8b6fb",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "test",
+          "conclusion": "success",
+          "started_at": "2026-12-06T19:44:50Z",
+          "completed_at": "2026-12-06T19:45:46Z"
+        },
+        {
+          "name": "lint",
+          "conclusion": "success",
+          "started_at": "2026-12-06T19:44:51Z",
+          "completed_at": "2026-12-06T19:45:38Z"
+        },
+        {
+          "name": "build",
+          "conclusion": "success",
+          "started_at": "2026-12-06T19:45:48Z",
+          "completed_at": "2026-12-06T19:47:28Z"
+        },
+        {
+          "name": "deploy",
+          "conclusion": "success",
+          "started_at": "2026-12-06T19:47:30Z",
+          "completed_at": "2026-12-06T19:48:03Z"
+        }
+      ]
+    },
+    {
+      "name": "Backend Continuous Deployment",
+      "id": 47692870070,
+      "url": "https://github.com/mohammedalorf/cd12354-Movie-Picture-Pipeline/actions/runs/47692870070",
+      "event": "push",
+      "branch": "main",
+      "commit": "6ae8a9a506bf175d6b170fa84b8c43dacf91e983",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "lint",
+          "conclusion": "success",
+          "started_at": "2026-12-06T19:40:23Z",
+          "completed_at": "2026-12-06T19:40:54Z"
+        },
+        {
+          "name": "test",
+          "conclusion": "success",
+          "started_at": "2026-12-06T19:40:23Z",
+          "completed_at": "2026-12-06T19:41:06Z"
+        },
+        {
+          "name": "build",
+          "conclusion": "success",
+          "started_at": "2026-12-06T19:41:08Z",
+          "completed_at": "2026-12-06T19:42:00Z"
+        },
+        {
+          "name": "deploy",
+          "conclusion": "success",
+          "started_at": "2026-12-06T19:42:02Z",
+          "completed_at": "2026-12-06T19:43:36Z"
+        }
+      ]
+    }
+  ],
+  "ci_trigger_verification": [
+    {
+      "id": 47690466791,
+      "event": "workflow_dispatch",
+      "sha": "0068178b5d4ce5edc00017a3639b526c3f68f7c9",
+      "conclusion": "success",
+      "url": "https://github.com/mohammedalorf/cd12354-Movie-Picture-Pipeline/actions/runs/47690466791",
+      "workflow": "Frontend Continuous Integration",
+      "jobs": [
+        {
+          "name": "test",
+          "conclusion": "success"
+        },
+        {
+          "name": "lint",
+          "conclusion": "success"
+        },
+        {
+          "name": "build",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 47692496998,
+      "event": "workflow_dispatch",
+      "sha": "61ea6ff76607f684c951ced8b8697585396a8ac8",
+      "conclusion": "success",
+      "url": "https://github.com/mohammedalorf/cd12354-Movie-Picture-Pipeline/actions/runs/47692496998",
+      "workflow": "Backend Continuous Integration",
+      "jobs": [
+        {
+          "name": "test",
+          "conclusion": "success"
+        },
+        {
+          "name": "lint",
+          "conclusion": "success"
+        },
+        {
+          "name": "build",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 47690466120,
+      "event": "pull_request",
+      "sha": "0068178b5d4ce5edc00017a3639b526c3f68f7c9",
+      "conclusion": "success",
+      "url": "https://github.com/mohammedalorf/cd12354-Movie-Picture-Pipeline/actions/runs/47690466120",
+      "workflow": "Frontend Continuous Integration",
+      "jobs": [
+        {
+          "name": "lint",
+          "conclusion": "success"
+        },
+        {
+          "name": "test",
+          "conclusion": "success"
+        },
+        {
+          "name": "build",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 47692454243,
+      "event": "pull_request",
+      "sha": "61ea6ff76607f684c951ced8b8697585396a8ac8",
+      "conclusion": "success",
+      "url": "https://github.com/mohammedalorf/cd12354-Movie-Picture-Pipeline/actions/runs/47692454243",
+      "workflow": "Backend Continuous Integration",
+      "jobs": [
+        {
+          "name": "lint",
+          "conclusion": "success"
+        },
+        {
+          "name": "test",
+          "conclusion": "success"
+        },
+        {
+          "name": "build",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "path_filters": "Backend-only PR #1 ran backend CI only; frontend-only PR #2 ran frontend CI only. Both PRs merged after successful checks.",
+  "link_checks": [
+    {
+      "url": "http://a79e9cc59ba6d4fdcbdd97da987e6caa-814775628.us-east-1.elb.amazonaws.com",
+      "status": 200
+    },
+    {
+      "url": "http://a8408005b574c470d9f88709d063f674-1861518337.us-east-1.elb.amazonaws.com/movies",
+      "status": 200
+    },
+    {
+      "url": "https://github.com/mohammedalorf/cd12354-Movie-Picture-Pipeline/actions/runs/47693343336",
+      "status": 200
+    },
+    {
+      "url": "https://github.com/mohammedalorf/cd12354-Movie-Picture-Pipeline/actions/runs/47693347697",
+      "status": 200
+    },
+    {
+      "url": "https://github.com/mohammedalorf/cd12354-Movie-Picture-Pipeline/actions/runs/47693315716",
+      "status": 200
+    },
+    {
+      "url": "https://github.com/mohammedalorf/cd12354-Movie-Picture-Pipeline/actions/runs/47692870070",
+      "status": 200
+    }
+  ],
+  "deployed_images": [
+    {
+      "application": "frontend",
+      "image_uri": "760527230816.dkr.ecr.us-east-1.amazonaws.com/frontend:da517d76d80fa3523942bce974372d6d2ea8b6fb",
+      "ecr_digest": "sha256:049eba5ebe3a16794da29a9592618e30e13c52fb0a9a8e1a6d04ea1ebf2fd63f",
+      "image_tags": [
+        "da517d76d80fa3523942bce974372d6d2ea8b6fb"
+      ],
+      "pod": "frontend-7b66854f4-smqx5",
+      "pod_ready": true,
+      "pod_phase": "Running",
+      "node": "ip-10-0-1-115.ec2.internal"
+    },
+    {
+      "application": "backend",
+      "image_uri": "760527230816.dkr.ecr.us-east-1.amazonaws.com/backend:6ae8a9a506bf175d6b170fa84b8c43dacf91e983",
+      "ecr_digest": "sha256:9cd388926c163adf01feac14b61ce76b05539025136b3d5a270ab16e71b4f0ae",
+      "image_tags": [
+        "6ae8a9a506bf175d6b170fa84b8c43dacf91e983"
+      ],
+      "pod": "backend-fbd8b599c-xvmd8",
+      "pod_ready": true,
+      "pod_phase": "Running",
+      "node": "ip-10-0-1-115.ec2.internal"
+    }
+  ],
+  "kubernetes": {
+    "cluster": "cluster",
+    "region": "us-east-1",
+    "node": "ip-10-0-1-115.ec2.internal",
+    "node_ready": true,
+    "architecture": "amd64",
+    "aws_auth_mappings_preserved": true
+  },
+  "http_verification": {
+    "frontend_status": 200,
+    "backend_status": 200,
+    "movies": [
+      {
+        "id": "123",
+        "title": "Top Gun: Maverick"
+      },
+      {
+        "id": "456",
+        "title": "Sonic the Hedgehog"
+      },
+      {
+        "id": "789",
+        "title": "A Quiet Place"
+      }
+    ],
+    "compiled_backend_url": "http://a8408005b574c470d9f88709d063f674-1861518337.us-east-1.elb.amazonaws.com",
+    "cors_origin": "http://a79e9cc59ba6d4fdcbdd97da987e6caa-814775628.us-east-1.elb.amazonaws.com"
+  },
+  "visual_verification": {
+    "status": "confirmed by user",
+    "observed_text": [
+      "Movie List",
+      "Top Gun: Maverick",
+      "Sonic the Hedgehog",
+      "A Quiet Place"
+    ],
+    "automated_browser_capture": "unavailable; manual screenshot instructions provided"
+  },
+  "credential_handling": "AWS credentials are GitHub repository secrets; no secret values or local Terraform state are included in this evidence."
+}

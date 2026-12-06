@@ -1,5 +1,25 @@
 # Movie Picture Pipeline
 
+## Live Application
+
+- **Frontend:** [Open the movie catalog](http://a79e9cc59ba6d4fdcbdd97da987e6caa-814775628.us-east-1.elb.amazonaws.com)
+- **Backend API:** [GET /movies](http://a8408005b574c470d9f88709d063f674-1861518337.us-east-1.elb.amazonaws.com/movies)
+
+Both applications are deployed to Amazon EKS. The frontend displays Top Gun: Maverick, Sonic the Hedgehog, and A Quiet Place from the backend API.
+
+## CI/CD Workflows
+
+| Workflow | Verified GitHub Actions run |
+| --- | --- |
+| Frontend Continuous Integration | [Successful run](https://github.com/mohammedalorf/cd12354-Movie-Picture-Pipeline/actions/runs/47693343336) |
+| Backend Continuous Integration | [Successful run](https://github.com/mohammedalorf/cd12354-Movie-Picture-Pipeline/actions/runs/47693347697) |
+| Frontend Continuous Deployment | [Successful run](https://github.com/mohammedalorf/cd12354-Movie-Picture-Pipeline/actions/runs/47693315716) |
+| Backend Continuous Deployment | [Successful run](https://github.com/mohammedalorf/cd12354-Movie-Picture-Pipeline/actions/runs/47692870070) |
+
+Both CI workflows were also verified through automatic pull request triggers with frontend/backend path filtering. CD images use commit SHA tags, and deployments use the exact image built by their workflow.
+
+See [submission evidence and screenshot instructions](submission-evidence/README.md) for verification details and backup captures.
+
 You've been brought on as the DevOps resource for a development team that manages a web application that is a catalog of Movie Picture movies. They're in dire need of automating their development workflows in hopes of accelerating their release cycle. They'd like to use Github Actions to automate testing, building and deploying their applications to an existing Kubernetes cluster.
 
 The team's project is comprised of 2 application.
@@ -7,7 +27,7 @@ The team's project is comprised of 2 application.
 1. A frontend UI built written in Typescript, using the React framework
 2. A backend API written in Python using the Flask framework.
 
-In the `starter` folder, you'll find 2 folders, one named `frontend` and one named `backend`, where each application's source code is maintained. Your job is to use the team's [existing documentation](./starter/frontend/frontend-development-notes) and create CI/CD pipelines to meet the teams' needs.
+In the `starter` folder, you'll find 2 folders, one named `frontend` and one named `backend`, where each application's source code is maintained. Your job is to use the team's [existing documentation](./starter/frontend/frontend-development-notes.md) and create CI/CD pipelines to meet the teams' needs.
 
 ## Deliverables
 
