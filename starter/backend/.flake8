@@ -1,2 +1,4 @@
 [flake8]
 max-line-length=120
+# Pipenv's local environment contains third-party code, not application source.
+extend-exclude=.venv
